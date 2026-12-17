@@ -16,6 +16,7 @@ import (
 
 type Git struct {
 	In  io.Reader
+	Out io.Writer
 	Err io.Writer
 }
 
@@ -55,11 +56,7 @@ func (g Git) Run(ctx context.Context, dir string, args ...string) error {
 	out := &redactedWriter{dst: writer}
 	c.Stdout = out
 	c.Stderr = out
-	err := c.Run()
-	if e := out.flush(); err == nil {
-		err = e
-	}
-	if err != nil {
+	if err := errors.Join(c.Run(), out.flush()); err != nil {
 		return fmt.Errorf("git %s failed: %w", args[0], err)
 	}
 	return nil
@@ -156,17 +153,17 @@ func (g Git) Update(ctx context.Context, dir, mode string) error {
 		return errors.New("working tree has changes or untracked files; commit or move them before updating")
 	}
 	for _, state := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-merge", "rebase-apply", "sequencer", "BISECT_LOG"} {
-		p, e := g.Output(ctx, dir, "rev-parse", "--git-path", state)
-		if e != nil {
-			return e
+		p, err := g.Output(ctx, dir, "rev-parse", "--git-path", state)
+		if err != nil {
+			return err
 		}
 		if !filepath.IsAbs(p) {
 			p = filepath.Join(dir, p)
 		}
-		if _, e = os.Lstat(p); e == nil {
+		if _, err := os.Lstat(p); err == nil {
 			return errors.New("Git operation is in progress; finish or abort it before updating")
-		} else if !errors.Is(e, os.ErrNotExist) {
-			return e
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 	}
 	if mode == "pull" {

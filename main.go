@@ -15,7 +15,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	if err := cmd.NewRootCommand(Version).ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
+		if _, writeErr := fmt.Fprintln(os.Stderr, "Error:", err); writeErr != nil {
+			os.Exit(2)
+		}
 		os.Exit(1)
 	}
 }

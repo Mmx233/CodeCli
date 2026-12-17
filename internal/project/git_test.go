@@ -111,8 +111,8 @@ func TestCloneReuseOutputAndFailureOwnership(t *testing.T) {
 	before := runGit(t, p, "rev-parse", "HEAD")
 	commitFile(t, f.seed, "remote.txt", "remote")
 	runGit(t, f.seed, "push")
-	if got, e := f.git.Clone(context.Background(), f.remoteTarget, f.storage, ""); e != nil || got != p {
-		t.Fatal(got, e)
+	if got, err := f.git.Clone(context.Background(), f.remoteTarget, f.storage, ""); err != nil || got != p {
+		t.Fatal(got, err)
 	}
 	if after := runGit(t, p, "rev-parse", "HEAD"); after != before {
 		t.Fatal("no-flag reuse changed HEAD")
@@ -120,11 +120,11 @@ func TestCloneReuseOutputAndFailureOwnership(t *testing.T) {
 	missing := f.remoteTarget
 	missing.Repo = "Missing"
 	missing.Remote = filepath.Join(f.base, "not-a-remote")
-	if got, e := f.git.Clone(context.Background(), missing, f.storage, ""); e == nil || got != "" {
-		t.Fatal(got, e)
+	if got, err := f.git.Clone(context.Background(), missing, f.storage, ""); err == nil || got != "" {
+		t.Fatal(got, err)
 	}
-	if _, e := os.Stat(p); e != nil {
-		t.Fatal("failed clone removed existing repo", e)
+	if _, err := os.Stat(p); err != nil {
+		t.Fatal("failed clone removed existing repo", err)
 	}
 	stages, _ := filepath.Glob(filepath.Join(filepath.Dir(p), ".codecli-clone-*"))
 	if len(stages) != 0 {
@@ -135,10 +135,10 @@ func TestCloneReuseOutputAndFailureOwnership(t *testing.T) {
 	os.WriteFile(filepath.Join(plain, "keep"), []byte("keep"), 0600)
 	other := f.remoteTarget
 	other.Repo = "plain"
-	if _, e := f.git.Clone(context.Background(), other, f.storage, ""); e == nil {
+	if _, err := f.git.Clone(context.Background(), other, f.storage, ""); err == nil {
 		t.Fatal("ordinary folder accepted as clone")
 	}
-	if _, e := os.Stat(filepath.Join(plain, "keep")); e != nil {
+	if _, err := os.Stat(filepath.Join(plain, "keep")); err != nil {
 		t.Fatal("ordinary folder lost")
 	}
 }

@@ -36,7 +36,7 @@ func locate(raw string, store func() (config.Store, error)) (target.Target, stri
 }
 
 func gitFor(c *cobra.Command) project.Git {
-	return project.Git{In: c.InOrStdin(), Err: c.ErrOrStderr()}
+	return project.Git{In: c.InOrStdin(), Out: c.OutOrStdout(), Err: c.ErrOrStderr()}
 }
 func argument(args []string) string {
 	if len(args) == 0 {

@@ -60,8 +60,8 @@ func Parse(raw string, cfg config.Config) (Target, error) {
 			return t, errors.New("remote URL needs a host")
 		}
 		for p := range strings.SplitSeq(strings.TrimPrefix(u.EscapedPath(), "/"), "/") {
-			v, e := url.PathUnescape(p)
-			if e != nil {
+			v, err := url.PathUnescape(p)
+			if err != nil {
 				return t, errors.New("invalid remote path escaping")
 			}
 			parts = append(parts, v)
@@ -145,8 +145,8 @@ func hostParts(raw string) (string, string, error) {
 		return "", "", errors.New("unsupported Git host (IPv6 literals are not supported)")
 	}
 	if port != "" {
-		n, e := strconv.Atoi(port)
-		if e != nil || n < 1 || n > 65535 {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
 			return "", "", errors.New("invalid Git port")
 		}
 	}
@@ -269,11 +269,11 @@ func NoSymlinks(p string) error {
 		return err
 	}
 	for {
-		info, e := os.Lstat(p)
-		if e != nil && !errors.Is(e, os.ErrNotExist) {
-			return e
+		info, err := os.Lstat(p)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
-		if e == nil && info.Mode()&os.ModeSymlink != 0 {
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("symlink path component is not allowed for managed writes: %s", p)
 		}
 		parent := filepath.Dir(p)

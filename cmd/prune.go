@@ -22,16 +22,16 @@ func newPruneCommand(store func() (config.Store, error)) *cobra.Command {
 		}
 		var paths []string
 		for _, raw := range args {
-			t, e := target.Parse(raw, cfg)
-			if e != nil {
-				return e
+			t, err := target.Parse(raw, cfg)
+			if err != nil {
+				return err
 			}
 			if t.Subdir != "" {
 				return errors.New("prune expects repository roots, not subdirectories")
 			}
-			p, e := t.Directory(storage)
-			if e != nil {
-				return e
+			p, err := t.Directory(storage)
+			if err != nil {
+				return err
 			}
 			paths = append(paths, p)
 		}

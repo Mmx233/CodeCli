@@ -31,8 +31,6 @@ code completion zsh                       # also bash, fish, powershell
 
 Clone reuses existing checkouts by default. Its update flags are mutually exclusive; `--pull` only fast-forwards, and pull/rebase require a clean branch with an upstream. Conflicts remain for manual resolution.
 
-`clone` and `pwd` print an absolute path. Errors return nonzero; Git output goes to stderr.
-
 ## Targets and storage
 
 Configure `default.username` to use a bare repository name. Examples:

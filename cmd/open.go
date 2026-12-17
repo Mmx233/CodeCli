@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 	"runtime"
@@ -42,29 +43,28 @@ func (o openOptions) run(c *cobra.Command, args []string, store func() (config.S
 			if _, err = target.ExistingDir(t.Path); err != nil {
 				return err
 			}
-			u, e := g.Origin(c.Context(), t.Path)
-			if e != nil {
-				return e
+			u, err := g.Origin(c.Context(), t.Path)
+			if err != nil {
+				return err
 			}
 			t, err = target.Parse(u, config.Config{})
 			if err != nil {
 				return fmt.Errorf("origin cannot be mapped to a webpage: %w", err)
 			}
 		}
-		address, e := t.WebURL()
-		if e != nil {
-			return e
-		}
-		if err = desktop.CheckSession(); err != nil {
-			fmt.Fprintln(c.ErrOrStderr(), address)
+		address, err := t.WebURL()
+		if err != nil {
 			return err
 		}
-		p, e := desktop.Web(runtime.GOOS, address, exec.LookPath)
-		if e != nil {
-			fmt.Fprintln(c.ErrOrStderr(), address)
-			return e
+		var plan desktop.Plan
+		if err = desktop.CheckSession(); err == nil {
+			plan, err = desktop.Web(runtime.GOOS, address, exec.LookPath)
 		}
-		return p.Launch(c.Context(), c.ErrOrStderr())
+		if err != nil {
+			_, writeErr := fmt.Fprintln(c.ErrOrStderr(), address)
+			return errors.Join(err, writeErr)
+		}
+		return plan.Launch(c.Context(), c.ErrOrStderr())
 	}
 	if err = desktop.CheckSession(); err != nil {
 		return err
@@ -90,9 +90,10 @@ func (o openOptions) run(c *cobra.Command, args []string, store func() (config.S
 	if o.terminal {
 		plan, err = desktop.Terminal(runtime.GOOS, cfg.Default.CmdProgram, dir, exec.LookPath)
 	} else {
-		name, e := desktop.SelectIDE(cfg, o.ide, dir)
-		if e != nil {
-			return e
+		var name string
+		name, err = desktop.SelectIDE(cfg, o.ide, dir)
+		if err != nil {
+			return err
 		}
 		plan, err = desktop.IDE(runtime.GOOS, name, dir, exec.LookPath)
 	}

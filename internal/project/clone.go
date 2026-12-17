@@ -58,7 +58,7 @@ func (g Git) Clone(ctx context.Context, t target.Target, storage, mode string) (
 	if err = target.NoSymlinks(p); err != nil {
 		return "", err
 	}
-	if info, e := os.Stat(p); e == nil {
+	if info, err := os.Stat(p); err == nil {
 		if !info.IsDir() {
 			return "", errors.New("checkout path is not a directory")
 		}
@@ -66,8 +66,8 @@ func (g Git) Clone(ctx context.Context, t target.Target, storage, mode string) (
 			return "", err
 		}
 		return p, nil
-	} else if !errors.Is(e, os.ErrNotExist) {
-		return "", e
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
 	}
 	parent := filepath.Dir(p)
 	if err = os.MkdirAll(parent, 0755); err != nil {
@@ -87,6 +87,11 @@ func (g Git) Clone(ctx context.Context, t target.Target, storage, mode string) (
 	if err = publish(stage, p); err != nil {
 		return "", fmt.Errorf("publish checkout failed; existing destination preserved: %w", err)
 	}
+	if g.Out != nil {
+		if _, err = fmt.Fprintln(g.Out, "Renamed:", stage, "->", p); err != nil {
+			return "", fmt.Errorf("write rename notice for checkout at %q: %w", p, err)
+		}
+	}
 	return p, nil
 }
 
@@ -98,15 +103,15 @@ func (g Git) Ensure(ctx context.Context, t target.Target, storage string) (strin
 	if err != nil {
 		return "", err
 	}
-	if _, e := target.ExistingDir(root); errors.Is(e, os.ErrNotExist) {
+	if _, err = target.ExistingDir(root); errors.Is(err, os.ErrNotExist) {
 		whole := t
 		whole.Subdir = ""
 		root, err = g.Clone(ctx, whole, storage, "")
 		if err != nil {
 			return "", err
 		}
-	} else if e != nil {
-		return "", e
+	} else if err != nil {
+		return "", err
 	}
 	return target.ExistingDir(filepath.Join(root, t.Subdir))
 }

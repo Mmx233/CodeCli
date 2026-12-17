@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup Release Cli
-        uses: robinraju/release-downloader@v1.12
+        uses: robinraju/release-downloader@v1.13
         with:
           repository: Mmx233/GoReleaseCli
           latest: true
@@ -25,9 +25,10 @@ jobs:
           out-file-path: ./build/
 
       - name: Setup Go
-        uses: actions/setup-go@v7.0.0
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
+          cache: false
 
       - name: Build
         env:
@@ -38,7 +39,7 @@ jobs:
             --output build/output --name "$NAME" --ldflags="$LDFLAGS" -c tar.gz
 
       - name: Upload Release Draft
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.0.6
         with:
           draft: true
           fail_on_unmatched_files: true
